@@ -1,6 +1,5 @@
 import { SettingItemType } from 'api/types';
-import { GoogleGenAI, Type } from '@google/genai';
-import { request as gaxiosRequest } from 'gaxios';
+import { completeJson, parseTags } from './llmClient';
 
 // The Joplin API object is provided as a global, so we declare it here
 // to make TypeScript aware of it.
@@ -37,18 +36,6 @@ async function updatePanelWithCurrentNote() {
             name: 'noteDataUpdate',
             note: null,
         });
-
-        // Normalize legacy provider values (e.g., previously saved 'huggingface')
-        try {
-            const savedProvRaw = await joplin.settings.value('provider');
-            const savedProv = (savedProvRaw || '').toString().toLowerCase();
-            if (!['gemini', 'openrouter'].includes(savedProv)) {
-                await joplin.settings.setValue('provider', 'gemini');
-                console.info('[AI Tag Suggester] Migrated legacy provider value to gemini');
-            }
-        } catch (e) {
-            console.warn('[AI Tag Suggester] Unable to normalize provider setting. Using defaults.');
-        }
 
         return;
     }
@@ -129,40 +116,6 @@ joplin.plugins.register({
         }
 
         await joplin.settings.registerSettings({
-            geminiApiKey: {
-                value: '',
-                type: SettingItemType.String,
-                section: 'aiTagSuggesterSection',
-                public: true,
-                secure: true,
-                label: 'Google Gemini API Key',
-                description: 'Your API key for the Google Gemini API.',
-            },
-            provider: {
-                value: 'gemini',
-                type: SettingItemType.String,
-                section: 'aiTagSuggesterSection',
-                public: true,
-                label: 'Provider (gemini | openrouter)',
-                description: 'Select which provider to use for tag suggestions. Enter "gemini" or "openrouter".',
-            },
-            openrouterApiKey: {
-                value: '',
-                type: SettingItemType.String,
-                section: 'aiTagSuggesterSection',
-                public: true,
-                secure: true,
-                label: 'OpenRouter API Key',
-                description: 'Your API key for https://openrouter.ai (Header: Authorization: Bearer <key>).',
-            },
-            openrouterModel: {
-                value: 'openrouter/auto',
-                type: SettingItemType.String,
-                section: 'aiTagSuggesterSection',
-                public: true,
-                label: 'OpenRouter Model',
-                description: 'e.g., openrouter/auto or meta-llama/Meta-Llama-3.1-8B-Instruct',
-            },
             outputLanguage: {
                 value: 'English',
                 type: SettingItemType.String,
@@ -187,10 +140,6 @@ joplin.plugins.register({
                 await pushThemeToPanel();
                 return;
             }
-            if (message.name === 'getApiKey') {
-                console.info('[AI Tag Suggester] getApiKey requested');
-                return joplin.settings.value('geminiApiKey');
-            }
             if (message.name === 'applyTags') {
                 console.info('[AI Tag Suggester] applyTags for note', message?.noteId, message?.tags);
                 await applyTagsToNote(message.noteId, message.tags);
@@ -207,10 +156,6 @@ joplin.plugins.register({
             }
             if (message.name === 'suggestTags') {
                 console.info('[AI Tag Suggester] suggestTags invoked');
-                const provider = (await joplin.settings.value('provider')) || 'gemini';
-                const geminiApiKey = await joplin.settings.value('geminiApiKey');
-                const openrouterApiKey = await joplin.settings.value('openrouterApiKey');
-                const openrouterModel = (await joplin.settings.value('openrouterModel')) || 'openrouter/auto';
                 const outputLanguage = (await joplin.settings.value('outputLanguage')) || 'English';
 
                 const existingTags: string[] = Array.isArray(message.noteTags)
@@ -222,83 +167,23 @@ joplin.plugins.register({
 
                 const prompt = `You are an expert at analyzing text and extracting key topics to be used as tags.\nAnalyze the following note content. Based on your analysis, generate exactly 5 relevant and concise tags in ${outputLanguage}.\nEach tag should be 1-3 words long and use lowercase letters, with hyphens instead of spaces (e.g., 'project-management').${existingTagsInstruction}\nReturn your response as a JSON object with the shape { \"tags\": string[] } and nothing else.\n\nNote Content:\n---\n${message.noteContent}\n---`;
 
-                // OpenRouter path (if selected or Gemini key missing but OpenRouter key present)
-                const useOpenRouter = provider === 'openrouter' || (!geminiApiKey && !!openrouterApiKey);
-                if (useOpenRouter) {
-                    if (!openrouterApiKey) return { error: 'OpenRouter API key missing' };
-                    try {
-                        console.info(`[AI Tag Suggester] OpenRouter provider selected. Model: ${openrouterModel}`);
-                        const resp = await gaxiosRequest<any>({
-                            url: 'https://openrouter.ai/api/v1/chat/completions',
-                            method: 'POST',
-                            headers: {
-                                Authorization: `Bearer ${openrouterApiKey}`,
-                                'Content-Type': 'application/json',
-                                // Recommended by OpenRouter
-                                'X-Title': 'Joplin AI Tag Suggester',
-                            },
-                            data: {
-                                model: openrouterModel,
-                                messages: [
-                                    { role: 'system', content: 'You output JSON only.' },
-                                    { role: 'user', content: prompt },
-                                ],
-                                temperature: 0.2,
-                                max_tokens: 200,
-                            },
-                            responseType: 'json',
-                            timeout: 60000,
-                        });
-                        const data = resp.data;
-                        const content = data?.choices?.[0]?.message?.content || '';
-                        if (typeof content === 'string' && content.trim()) {
-                            const jsonStart = content.indexOf('{');
-                            const jsonEnd = content.lastIndexOf('}');
-                            const jsonRaw = (jsonStart >= 0 && jsonEnd >= 0 && jsonEnd > jsonStart) ? content.slice(jsonStart, jsonEnd + 1) : content;
-                            const parsed = JSON.parse(jsonRaw);
-                            const tags = Array.isArray((parsed as any)?.tags) ? (parsed as any).tags : [];
-                            if (tags.length > 0) return { tags };
-                        }
-                        return { error: 'OpenRouter returned no tags. Try another model or revise note content.' };
-                    } catch (err: any) {
-                        const msg = (err && (err.message || String(err))) || 'Unknown error';
-                        console.error('[AI Tag Suggester] OpenRouter error:', msg);
-                        return { error: `OpenRouter error: ${msg}` };
-                    }
-                }
+                // Sağlayıcı/model merkezi yapılandırmadan gelir (Karargah / shared/llm gateway).
 
-                // Default to Gemini path
-                if (!geminiApiKey) return { error: 'Gemini API key missing' };
-                const tryModels = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-1.5-flash-8b'];
-                const ai = new GoogleGenAI({ apiKey: geminiApiKey });
-                for (const model of tryModels) {
-                    try {
-                        console.info(`[AI Tag Suggester] Calling Gemini model: ${model}`);
-                        const response = await ai.models.generateContent({
-                            model,
-                            contents: prompt,
-                            config: {
-                                responseMimeType: 'application/json',
-                                responseSchema: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        tags: { type: Type.ARRAY, items: { type: Type.STRING } },
-                                    },
-                                    required: ['tags'],
-                                },
-                            },
-                        });
-                        const text = (response && typeof response.text === 'string') ? response.text : '';
-                        const jsonString = text?.trim?.() || '';
-                        const parsed = jsonString ? JSON.parse(jsonString) : {};
-                        const tags = Array.isArray((parsed as any)?.tags) ? (parsed as any).tags : [];
-                        if (tags.length > 0) return { tags };
-                    } catch (err: any) {
-                        const msg = (err && (err.message || String(err))) || 'Unknown error';
-                        console.error(`[AI Tag Suggester] Gemini model ${model} failed:`, msg);
-                    }
+                try {
+                    const content = await completeJson({
+                        prompt,
+                        system: 'You output JSON only.',
+                        temperature: 0.2,
+                        maxTokens: 400,
+                    });
+                    const tags = parseTags(content);
+                    if (tags.length > 0) return { tags };
+                    return { error: 'LLM yanıtından etiket çıkarılamadı. Not içeriğini değiştirip tekrar deneyin.' };
+                } catch (err: any) {
+                    const msg = (err && (err.message || String(err))) || 'Unknown error';
+                    console.error('[AI Tag Suggester] LLM error:', msg);
+                    return { error: msg };
                 }
-                return { error: 'Failed to generate tags from Gemini.' };
             }
         });
 

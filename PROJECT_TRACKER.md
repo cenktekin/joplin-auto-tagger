@@ -4,14 +4,19 @@
 
 | Alan | Durum |
 |------|-------|
-| **Son Sürüm** | v1.0.6 |
+| **Son Sürüm** | **v1.1.0** (commit edildi, npm/GitHub release bekliyor) · npm'de yayında olan: v1.0.6 |
 | **npm (scoped)** | ✅ `@cenktekin2008/joplin-plugin-ai-tag-suggester` 1.0.6 — bakımı yapılan paket |
-| **npm (scopesuz)** | ⚠️ `joplin-plugin-ai-tag-suggester` 1.0.6 — artık bakımı yapılmıyor (README migration notu) |
-| **Joplin Plugin Repo** | ❌ Listede değil (2026-10-25 doğrulandı: `manifests/com.cenktekin.ai-tag-suggester.json` → 404) |
+| **npm (scopesuz)** | ⚠️ `joplin-plugin-ai-tag-suggester` 1.0.6 — bakımı yok; `deprecate` **henüz çalıştırılmadı** |
+| **Joplin Plugin Repo** | ❌ Listede değil (2026-11-09 doğrulandı: `manifests/com.cenktekin.ai-tag-suggester.json` → 404) |
 | **GitHub Release** | ✅ v1.0.6 (`.jpl` asset mevcut) |
+| **LLM erişimi** | ✅ Merkezi gateway (`127.0.0.1:7799`, proje `joplin-auto-tagger`); v1.1.0 olarak commit edildi. Joplin smoke (N3) **hâlâ yapılmadı** |
+| **Joplin'de kurulu sürüm** | ⚠️ 04.01.2026 tarihli ESKİ build (Gemini yolu); yeni `.jpl` kurulmadı |
 
 ## Tamamlanan Görevler
 
+- [2026-11-09] 2 haftalık kontrol: typecheck 0 hata · build/dist exit 0 · gitleaks 24 commit temiz · CI son 2 koşu yeşil · gateway canlı (`deepseek/deepseek-v4.1-flash`) · plugin repo manifest 404 doğrulandı.
+- [2026-11-09] PUBLIC repo gizlilik ihlali düzeltildi: `src/llmClient.ts` hata mesajı ve `README.md` kurulum notundaki mutlak dosya yolu kaldırıldı.
+- [2026-11-03] Gemini/OpenRouter doğrudan çağrıları tek `src/llmClient.ts` üzerinden merkezi gateway'e taşındı; Joplin ayarlarından sağlayıcı/anahtar alanları kaldırıldı (commit edilmedi).
 - [2026-10-25] Git hijyeni: 66 dosyalık mode-churn (100755 → 100644) kalıcı düzeltildi, `.gitattributes` eklendi.
 - [2026-10-25] Ölü kod temizlendi: 0 baytlık `src/webview/constants.ts`, kullanılmayan `fs`/`path` import'ları.
 - [2026-10-25] Boş `catch` blokları gerekçeli `console.warn` ile dolduruldu.
@@ -24,6 +29,8 @@
 
 ## Alınan Kararlar
 
+- [2026-11-09] Gateway pivotu **ayrı sürüm (1.1.0)** olarak yayınlanacak; npm'deki 1.0.6 dokunulmadan kalacak.
+- [2026-11-03] LLM erişimi **merkezi gateway** üzerinden; plugin içinde API anahtarı tutulmaz, sağlayıcı/model Karargah'tan seçilir.
 - [2026-10-25] Paket yöneticisi **npm** (tek lockfile: `package-lock.json`); pnpm dosyaları arşivlendi. CI `npm ci` ile tutarlı.
 - [2026-10-25] Depo **PUBLIC**; `NEXT_ACTIONS.md` yerel `.git/info/exclude`'ta tutulur, iç yollar commit edilmez.
 - [2026-10-25] `archive/` derleme kapsamı dışında (`tsconfig.exclude`) — arşiv kodu tip kapısını kıramaz.
@@ -32,11 +39,13 @@
 
 ## İleride Yapılacaklar (Backlog)
 
-- [ ] Test altyapısı: vitest + saf fonksiyon çıkarımı (prompt kurulumu, tag normalize, JSON ayrıştırma). Şu an 0 test.
-- [ ] `onStart` monolitini (232 satır) parçala: `registerSettings` / `registerMessageHandlers` / `suggestTagsForNote`.
-- [ ] Joplin Plugin Repo'ya başvuru (manifest + `.jpl` release asset hazır).
-- [ ] Scopesuz npm paketini `npm deprecate` ile işaretle.
+- [ ] **P0** Pivotu kapat: lock hizala (`npm install --package-lock-only`) + sürüm 1.1.0 + CHANGELOG + commit/push.
+- [ ] Gerçek Joplin smoke: yeni `.jpl`'i kur, 5 adımı elle doğrula (panel, 5 etiket, F1 tekrar yok, Apply, gateway kapalıyken hata).
+- [ ] Test altyapısı: vitest + `parseTags` / `normalizeTags` / `buildPrompt`; CI'a `npm test`. Şu an 0 test.
+- [ ] `onStart` monolitini (219 satır) parçala: `settings` / `messaging` / `suggest` / `index`.
+- [ ] Joplin Plugin Repo'ya başvuru (1.1.0 release sonrası).
+- [ ] Scopesuz npm paketini `npm deprecate` ile işaretle (09.11'de hâlâ yapılmadı).
 - [ ] Publish workflow otomasyonu (script).
 
 ---
-*Son Güncelleme: 2026-10-25*
+*Son Güncelleme: 2026-11-09*

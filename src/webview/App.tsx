@@ -36,8 +36,8 @@ export default function App() {
 
     useEffect(() => {
         console.log('[AI Tag Suggester] Webview App mounted');
-        // No need to fetch API keys in the webview anymore; the backend will
-        // select provider (Gemini/HF) and validate credentials.
+        // No need to fetch API keys in the webview anymore; the main plugin
+        // forwards the request to the central LLM gateway (shared/llm).
 
         const handleMessage = (message: any) => {
             // Some environments wrap payloads like { message: {...} }

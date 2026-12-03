@@ -18,10 +18,8 @@
 
 Suggest relevant tags for your Joplin notes using AI.
 
-Providers:
-
-- Gemini (default)
-- OpenRouter
+LLM erişimi **merkezi gateway** üzerinden yapılır (`http://127.0.0.1:7799`, proje `joplin-auto-tagger`).
+Sağlayıcı, model ve API anahtarı Karargah'tan (`http://127.0.0.1:9100`) seçilir; plugin içinde anahtar tutulmaz.
 
 ## Installation
 
@@ -45,18 +43,15 @@ npm run dist
 
 Open Joplin → Tools → Options → AI Tag Suggester.
 
-Settings in `src/index.ts` are registered as Joplin settings:
+Tek ayar kaldı:
 
-- provider: "gemini" or "openrouter" (default: gemini)
-- geminiApiKey: Your Google Gemini API key
-- openrouterApiKey: Your OpenRouter API key
-- openrouterModel: Model id (default: `openrouter/auto`)
 - outputLanguage: Language for generated tags (default: `English`). Examples: "Traditional Chinese", "Turkish".
 
-Notes:
+LLM ayarları (provider, anahtarlar, model) kaldırıldı:
 
-- For Gemini, the plugin tries: `gemini-2.5-flash`, `gemini-1.5-flash`, `gemini-1.5-flash-8b`.
-- For OpenRouter, the plugin calls `https://openrouter.ai/api/v1/chat/completions` with a structured prompt and expects JSON `{ "tags": string[] }`.
+- Merkezi gateway çalışıyor olmalı (Karargah → LLM panelinden başlatılır; oturum açılışında otomatik).
+- Model/sağlayıcı Karargah → LLM panelinden seçilir; proje bazlı override `joplin-auto-tagger` adıyla tanımlanabilir.
+- Gateway, Joplin'in `joplin://` origin'ini kabul eder (03.11.2026'da eklendi).
 
 ## Usage
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1.0 — 2026-12-03
+
+- **Changed**: Tag suggestions now go through a central local LLM gateway (`shared/llm serve`, `http://127.0.0.1:7799`) instead of calling providers directly from the plugin.
+- **Removed**: Google Gemini and OpenRouter settings (`geminiApiKey`, `provider`, `openrouterApiKey`, `openrouterModel`). No API key is stored inside the plugin anymore.
+- **Removed**: Direct `@google/genai` and OpenRouter dependencies; requests are plain OpenAI-compatible JSON via `gaxios`.
+- **Improved**: Gateway errors surface as a readable message in the panel ("gateway'e ulaşılamadı" with the start hint) instead of a silent failure.
+- **Docs**: README, manifest keywords and webview comments updated; stale Gemini/HF references removed from the main plugin path.
+
 ## v1.0.6 — 2026-01-04
 
 - **New**: Added "Output Language" setting to generate tags in different languages.

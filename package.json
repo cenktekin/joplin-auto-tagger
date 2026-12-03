@@ -1,6 +1,6 @@
 {
   "name": "@cenktekin2008/joplin-plugin-ai-tag-suggester",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "scripts": {
     "build": "webpack --env joplin-plugin-config=buildMain && webpack --env joplin-plugin-config=buildExtra",
     "typecheck": "tsc --noEmit",
@@ -44,7 +44,6 @@
     "webpack-cli": "^4.10.0"
   },
   "dependencies": {
-    "@google/genai": "^1.15.0",
     "gaxios": "^6.7.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
