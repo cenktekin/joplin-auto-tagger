@@ -1,5 +1,6 @@
 import { buildPrompt, completeJson, parseTags } from './llmClient';
 import { getOutputLanguage } from './settings';
+import { cacheKey, tagCache } from './tagCache';
 
 export interface SuggestResult {
     tags?: string[];
@@ -9,6 +10,13 @@ export interface SuggestResult {
 export async function suggestTagsForNote(noteContent: string, noteTags: unknown): Promise<SuggestResult> {
     const language = await getOutputLanguage();
     const existingTags: string[] = Array.isArray(noteTags) ? noteTags : [];
+
+    const key = cacheKey(`${language}\u0000${noteContent}`, existingTags);
+    const cached = tagCache.get(key);
+    if (cached) {
+        console.info('[AI Tag Suggester] cache hit, skipping gateway call');
+        return { tags: cached };
+    }
 
     const prompt = buildPrompt({ language, existingTags, content: noteContent });
 
@@ -20,7 +28,10 @@ export async function suggestTagsForNote(noteContent: string, noteTags: unknown)
             maxTokens: 400,
         });
         const tags = parseTags(content);
-        if (tags.length > 0) return { tags };
+        if (tags.length > 0) {
+            tagCache.set(key, tags);
+            return { tags };
+        }
         return { error: 'LLM yanıtından etiket çıkarılamadı. Not içeriğini değiştirip tekrar deneyin.' };
     } catch (err: any) {
         const msg = (err && (err.message || String(err))) || 'Unknown error';
