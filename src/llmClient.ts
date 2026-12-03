@@ -10,6 +10,12 @@ export interface LlmRequest {
   maxTokens?: number;
 }
 
+export interface PromptOptions {
+  language?: string;
+  existingTags?: string[];
+  content: string;
+}
+
 export async function completeJson(options: LlmRequest): Promise<string> {
   const messages = [
     ...(options.system ? [{ role: 'system', content: options.system }] : []),
@@ -59,10 +65,35 @@ export function parseTags(content: string): string[] {
   const raw = start >= 0 && end > start ? content.slice(start, end + 1) : content;
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed?.tags)
-      ? parsed.tags.map((tag: unknown) => String(tag ?? '').trim()).filter(Boolean)
-      : [];
+    if (!Array.isArray(parsed?.tags)) return [];
+    return normalizeTags(parsed.tags);
   } catch {
     return [];
   }
+}
+
+export function normalizeTags(raw: unknown[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const value = String(item ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/[_\s]+/g, '-')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-+|-+$/g, '');
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    out.push(value);
+  }
+  return out;
+}
+
+export function buildPrompt({ language = 'English', existingTags = [], content }: PromptOptions): string {
+  const tags = normalizeTags(existingTags).slice(0, 30);
+  const existingTagsInstruction = tags.length > 0
+    ? ' The note already carries these tags: ' + tags.join(', ') + '. Do not suggest them again; propose complementary tags only.'
+    : '';
+
+  return `You are an expert at analyzing text and extracting key topics to be used as tags.\nAnalyze the following note content. Based on your analysis, generate exactly 5 relevant and concise tags in ${language}.\nEach tag should be 1-3 words long and use lowercase letters, with hyphens instead of spaces (e.g., 'project-management').${existingTagsInstruction}\nReturn your response as a JSON object with the shape { "tags": string[] } and nothing else.\n\nNote Content:\n---\n${content}\n---`;
 }

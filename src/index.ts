@@ -1,5 +1,5 @@
 import { SettingItemType } from 'api/types';
-import { completeJson, parseTags } from './llmClient';
+import { buildPrompt, completeJson, parseTags } from './llmClient';
 
 // The Joplin API object is provided as a global, so we declare it here
 // to make TypeScript aware of it.
@@ -158,14 +158,13 @@ joplin.plugins.register({
                 console.info('[AI Tag Suggester] suggestTags invoked');
                 const outputLanguage = (await joplin.settings.value('outputLanguage')) || 'English';
 
-                const existingTags: string[] = Array.isArray(message.noteTags)
-                    ? message.noteTags.map((t: unknown) => String(t ?? '').trim()).filter((t: string) => t.length > 0).slice(0, 30)
-                    : [];
-                const existingTagsInstruction = existingTags.length > 0
-                    ? ' The note already carries these tags: ' + existingTags.join(', ') + '. Do not suggest them again; propose complementary tags only.'
-                    : '';
+                const existingTags: string[] = Array.isArray(message.noteTags) ? message.noteTags : [];
 
-                const prompt = `You are an expert at analyzing text and extracting key topics to be used as tags.\nAnalyze the following note content. Based on your analysis, generate exactly 5 relevant and concise tags in ${outputLanguage}.\nEach tag should be 1-3 words long and use lowercase letters, with hyphens instead of spaces (e.g., 'project-management').${existingTagsInstruction}\nReturn your response as a JSON object with the shape { \"tags\": string[] } and nothing else.\n\nNote Content:\n---\n${message.noteContent}\n---`;
+                const prompt = buildPrompt({
+                    language: outputLanguage,
+                    existingTags,
+                    content: message.noteContent,
+                });
 
                 // Sağlayıcı/model merkezi yapılandırmadan gelir (Karargah / shared/llm gateway).
 
