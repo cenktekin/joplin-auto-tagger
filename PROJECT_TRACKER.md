@@ -8,12 +8,14 @@
 | **npm (scoped)** | ✅ `@cenktekin2008/joplin-plugin-ai-tag-suggester` 1.0.6 — bakımı yapılan paket |
 | **npm (scopesuz)** | ⚠️ `joplin-plugin-ai-tag-suggester` 1.0.6 — bakımı yok; `deprecate` **henüz çalıştırılmadı** |
 | **Joplin Plugin Repo** | ❌ Listede değil (2026-11-09 doğrulandı: `manifests/com.cenktekin.ai-tag-suggester.json` → 404) |
-| **GitHub Release** | ✅ v1.0.6 (`.jpl` asset mevcut) |
+| **GitHub Release** | ✅ v1.0.6 (`.jpl` asset mevcut) · v1.1.0 tag/release **yok** |
+| **Test** | ✅ 30 vitest testi · `npm test` CI'da (Build + Release) |
 | **LLM erişimi** | ✅ Merkezi gateway (`127.0.0.1:7799`, proje `joplin-auto-tagger`); v1.1.0 olarak commit edildi. Joplin smoke (N3) **hâlâ yapılmadı** |
 | **Joplin'de kurulu sürüm** | ⚠️ 04.01.2026 tarihli ESKİ build (Gemini yolu); yeni `.jpl` kurulmadı |
 
 ## Tamamlanan Görevler
 
+- [2026-12-03] İCRA turu: v1.1.0 pivotu commit+push (`b779388`) · test altyapısı 0→30 test + CI adımı (`9b60c6e`) · `onStart` 219→84 satır, 5 modül (`88272a4`) · sha256 LRU önbellek + 10 test (`671dbb2`) · CI Build + Secret Scan 3 koşu yeşil · skor 77→89.
 - [2026-11-09] 2 haftalık kontrol: typecheck 0 hata · build/dist exit 0 · gitleaks 24 commit temiz · CI son 2 koşu yeşil · gateway canlı (`deepseek/deepseek-v4.1-flash`) · plugin repo manifest 404 doğrulandı.
 - [2026-11-09] PUBLIC repo gizlilik ihlali düzeltildi: `src/llmClient.ts` hata mesajı ve `README.md` kurulum notundaki mutlak dosya yolu kaldırıldı.
 - [2026-11-03] Gemini/OpenRouter doğrudan çağrıları tek `src/llmClient.ts` üzerinden merkezi gateway'e taşındı; Joplin ayarlarından sağlayıcı/anahtar alanları kaldırıldı (commit edilmedi).
